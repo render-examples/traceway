@@ -17,7 +17,7 @@ all in the Virginia region:
 | `traceway-clickhouse` | Private service (image) | Pro | ClickHouse 24.8 for telemetry; 50 GB disk at `/var/lib/clickhouse` |
 | `traceway-db` | Postgres 17 | Basic 1 GB | Users, orgs and projects; internal connections only |
 | `traceway-app` | Environment group | | App settings and a generated JWT secret |
-| `traceway-clickhouse` | Environment group | | ClickHouse database, user and generated password, shared by the app and ClickHouse |
+| `traceway-clickhouse` | Environment group | | ClickHouse user and generated password, shared by the app and ClickHouse |
 
 The web service builds from a two-line [`Dockerfile`](Dockerfile) on top of
 the upstream `ghcr.io/tracewayapp/traceway` minimal image. Its

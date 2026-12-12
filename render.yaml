@@ -86,14 +86,14 @@ envVarGroups:
         value: 10.0.0.0/8
       - key: SESSION_RECORDING_RETENTION_DAYS
         value: "30"
-  # Shared by the app and ClickHouse. The ClickHouse image reads CLICKHOUSE_DB
-  # and CLICKHOUSE_PASSWORD; Traceway reads the CLICKHOUSE_DATABASE/USERNAME/PASSWORD keys.
+  # Shared by the app and ClickHouse. The ClickHouse image reads CLICKHOUSE_PASSWORD;
+  # Traceway reads the CLICKHOUSE_DATABASE/USERNAME/PASSWORD keys. Traceway uses the
+  # built-in `default` database: setting CLICKHOUSE_DB makes the image run a
+  # first-start init step that can't stop its temporary server on Render.
   - name: traceway-clickhouse
     envVars:
-      - key: CLICKHOUSE_DB
-        value: traceway
       - key: CLICKHOUSE_DATABASE
-        value: traceway
+        value: default
       - key: CLICKHOUSE_USERNAME
         value: default
       - key: CLICKHOUSE_PASSWORD
