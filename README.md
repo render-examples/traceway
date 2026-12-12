@@ -62,8 +62,9 @@ Keep a copy of `JWT_SECRET`. Changing it signs everyone out.
 - **One instance.** Services with a disk run as one instance and have a few
   seconds of downtime on each deploy. To run several app instances, switch to
   `STORAGE_TYPE=s3` and remove the web service's disk.
-- **Client IPs.** `TRUSTED_PROXIES` is set to Render's private network, so
-  per-IP rate limits use the real client address from `X-Forwarded-For`.
+- **Client IPs.** `TRUSTED_PROXY_HEADER=True-Client-IP` makes per-IP rate
+  limits use the real client address. Render sets that header on every
+  request and replaces any value the client sends.
 - **Image version.** The Dockerfile pins a Traceway release. To upgrade,
   change the tag to a `-minimal` tag from the
   [package page](https://github.com/tracewayapp/traceway/pkgs/container/traceway).

@@ -82,8 +82,8 @@ envVarGroups:
         value: local
       - key: STORAGE_PATH
         value: /app/storage
-      - key: TRUSTED_PROXIES # Render's load balancers reach the app from the private network
-        value: 10.0.0.0/8
+      - key: TRUSTED_PROXY_HEADER # Render sets this to the real client IP; clients can't spoof it
+        value: True-Client-IP
       - key: SESSION_RECORDING_RETENTION_DAYS
         value: "30"
   # Shared by the app and ClickHouse. The ClickHouse image reads CLICKHOUSE_PASSWORD;
