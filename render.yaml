@@ -1,0 +1,102 @@
+# Traceway (https://github.com/tracewayapp/traceway) on Render.
+# The app runs the upstream minimal image. Postgres stores users, orgs and
+# projects; ClickHouse stores telemetry and runs as a private service.
+projects:
+  - name: traceway
+    environments:
+      - name: production
+        services:
+          - type: web
+            name: traceway
+            runtime: docker
+            dockerfilePath: ./Dockerfile
+            region: virginia
+            plan: standard
+            healthCheckPath: /health
+            disk:
+              name: traceway-storage
+              mountPath: /app/storage # source maps, session recordings, AI traces
+              sizeGB: 10
+            envVars:
+              - key: CLICKHOUSE_HOST
+                fromService:
+                  type: pserv
+                  name: traceway-clickhouse
+                  property: host
+              - key: POSTGRES_HOST
+                fromDatabase:
+                  name: traceway-db
+                  property: host
+              - key: POSTGRES_PORT
+                fromDatabase:
+                  name: traceway-db
+                  property: port
+              - key: POSTGRES_DATABASE
+                fromDatabase:
+                  name: traceway-db
+                  property: database
+              - key: POSTGRES_USERNAME
+                fromDatabase:
+                  name: traceway-db
+                  property: user
+              - key: POSTGRES_PASSWORD
+                fromDatabase:
+                  name: traceway-db
+                  property: password
+              - fromGroup: traceway-app
+              - fromGroup: traceway-clickhouse
+
+          - type: pserv
+            name: traceway-clickhouse
+            runtime: image
+            image:
+              url: docker.io/clickhouse/clickhouse-server:24.8-alpine
+            region: virginia
+            plan: pro # 4 GB; ClickHouse needs headroom for merges and queries
+            disk:
+              name: clickhouse-data
+              mountPath: /var/lib/clickhouse
+              sizeGB: 50
+            envVars:
+              - fromGroup: traceway-clickhouse
+
+        databases:
+          - name: traceway-db
+            databaseName: traceway
+            user: traceway
+            region: virginia
+            plan: basic-1gb
+            postgresMajorVersion: "17"
+            ipAllowList: [] # internal connections only
+
+envVarGroups:
+  - name: traceway-app
+    envVars:
+      - key: JWT_SECRET
+        generateValue: true
+      - key: PORTS # serve only the dashboard + API port
+        value: "80"
+      - key: POSTGRES_SSLMODE
+        value: require
+      - key: STORAGE_TYPE
+        value: local
+      - key: STORAGE_PATH
+        value: /app/storage
+      - key: TRUSTED_PROXIES # Render's load balancers reach the app from the private network
+        value: 10.0.0.0/8
+      - key: SESSION_RECORDING_RETENTION_DAYS
+        value: "30"
+  # Shared by the app and ClickHouse. The ClickHouse image reads CLICKHOUSE_DB
+  # and CLICKHOUSE_PASSWORD; Traceway reads the CLICKHOUSE_DATABASE/USERNAME/PASSWORD keys.
+  - name: traceway-clickhouse
+    envVars:
+      - key: CLICKHOUSE_DB
+        value: traceway
+      - key: CLICKHOUSE_DATABASE
+        value: traceway
+      - key: CLICKHOUSE_USERNAME
+        value: default
+      - key: CLICKHOUSE_PASSWORD
+        generateValue: true
+      - key: CLICKHOUSE_TLS
+        value: "false"
